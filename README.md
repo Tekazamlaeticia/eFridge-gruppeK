@@ -92,8 +92,3 @@ Für die lokale Ausführung werden folgende Komponenten benötigt:
 | Bis 24.01.2027 | Gesamttest, Demo-Ablauf und Dokumentation |
 | **26.01.2027, 23:59 Uhr** | **Abgabe** |
 
-## 10. Hinweis zur Nutzung von KI
-
-Wir nutzen KI-Werkzeuge als Unterstützung, beispielsweise für Erklärungen, Entwürfe und Code-Reviews.
-
-Jede Änderung wird von uns verstanden und getestet. Alle Beteiligten können die implementierten Funktionen und technischen Entscheidungen erklären.
