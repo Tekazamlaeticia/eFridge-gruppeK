@@ -91,4 +91,5 @@ Für die lokale Ausführung werden folgende Komponenten benötigt:
 | Bis 17.01.2027 | Support-System (Test 5) |
 | Bis 24.01.2027 | Gesamttest, Demo-Ablauf und Dokumentation |
 | **26.01.2027, 23:59 Uhr** | **Abgabe** |
+<img width="1058" height="677" alt="WhatsApp Image 2026-12-06 at 23 44 49" src="https://github.com/user-attachments/assets/cff207f4-e0fc-452a-a8b8-707acca90048" />
 
