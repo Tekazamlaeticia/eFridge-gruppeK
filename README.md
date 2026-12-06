@@ -1,18 +1,99 @@
+# eFridge – Verteiltes System
 
-eFridge – Verteiltes System (Gruppe K)
-Semesterprojekt im Modul PI5001 Verteilte Systeme (THM, WiSe 2026/27).
-Wir simulieren die IT der Firma eFridge.com als verteiltes System: Aufträge kommen in der Zentrale in London an, werden an das weniger ausgelastete Werk (USA oder China) weitergegeben und dort produziert. Die Werke bestellen Teile bei zwei Lieferanten und schicken mehrmals täglich Kennzahlen (KPIs) an London. Support-Tickets werden in Pune (Indien) und Mexiko-City bearbeitet.
-Jede Komponente läuft als eigener Prozess und gibt in ihrer Konsole aus, was gerade passiert.
-TeamNameSchwerpunktLaeticia Tekazamwird festgelegtName Partnerinwird festgelegtKomponentenKomponenteAnzahl ProzesseAufgabeHQ London1nimmt Aufträge an, wählt das Werk nach Auslastung, empfängt KPIs, pflegt Teilepreise, erstellt TicketsWerk2 (USA, China)nimmt Aufträge an, beschafft Teile, simuliert die Produktion, schickt KPIsLieferant (optional)2 (electroStuff, CoolMechanics)nimmt Teilebestellungen asynchron an, Status abfragbarSupport-Center2 (Pune, Mexiko-City)bearbeitet Tickets mit eigener lokaler DatenbankCLI1 oder mehrEingabe von Aufträgen und TicketsMessage Broker1Apache ActiveMQ ArtemisTechnologien (geplant)BereichTechnologieBegründungSpracheJava 26im Team bekannt, Beispiele der Vorlesung in JavaFrameworkSpring BootREST, Datenbankzugriff und JMS mit wenig KonfigurationKommunikation HQ ↔ WerkeJMS (ActiveMQ Artemis, persistente Queues)asynchron, Nachrichten gehen bei Ausfall von London nicht verlorenKommunikation Werk ↔ LieferantRESTasynchrone Bestellung mit StatusabfrageDatenhaltungH2 (Dateimodus), eine Datenbank pro ProzessDaten überleben Neustarts, keine Installation nötigBuildMaven (Multi-Modul)ein Repository, ein Modul pro Komponente
-Die Architektur wird in docs/ beschrieben und während des Projekts aktualisiert.
-Nicht-funktionale Anforderungen – unser AnsatzAnforderungAnsatz (geplant)Jeder Auftrag wird genau einmal produziertOutbox in HQ (Auftrag wird gespeichert und bei fehlender Quittung erneut an dasselbe Werk gesendet), Duplikaterkennung im Werk über die Auftrags-IDExceptions führen nie zum AbbruchFehlerbehandlung an allen Ein- und Ausgängen, verständliche Log-AusgabenNeustart ohne Datenverlustpersistenter Zustand jedes Prozesses (H2) und persistente QueuesNetzausfall in LondonWerke arbeiten unabhängig weiter, neue Aufträge warten in HQ und werden nach der Wiederverbindung genau einmal gesendetGleichzeitige Bearbeitung eines TicketsText wird nur angehängt (nie überschrieben), Schließen ist eine bedingte und endgültige ÄnderungTestfälle für die Demo#TestfallStatus1Zwei Aufträge nacheinander, der zweite geht sichtbar an das weniger ausgelastete Werkoffen2Unterbrechung der Kommunikation zwischen HQ und Werkoffen3Werkprozess während der Produktion beenden und neu starten, der Auftrag wird genau einmal fertigoffen4London abtrennen: das Werk produziert weiter, ein neuer Auftrag wartet und geht nach der Verbindung genau einmal hinausoffen5Zwei Bearbeiter hängen Text an dasselbe Ticket, beide Texte bleiben erhalten, Schließen ist endgültigoffen6Quittung geht verloren, derselbe Auftrag geht erneut an dasselbe Werk und wird dort genau einmal fertigoffenVoraussetzungen
-Java 26 (java -version)
-Maven 3.9+ (mvn -version)
-Apache ActiveMQ Artemis (lokaler Broker auf tcp://localhost:61616)Bauen und Starten
-Wird ergänzt, sobald die ersten Komponenten lauffähig sind.
-Arbeitsweise
-main enthält nur lauffähigen Code.
-Neue Funktionen werden in einem eigenen Branch entwickelt, z.B. feature/auftragssteuerung.
-Änderungen kommen per Pull Request nach main und werden vorher von der anderen Person gelesen, damit beide den gesamten Code erklären können.
-Aufgaben werden als GitHub Issues verwaltet.ZeitplanZeitraumZielbis 13.12.Repository, Architektur, Schnittstellen, Referenzdatenbis 20.12.Auftrag → HQ → Werk → Produktion → Quittung, Auslastung (Test 1)bis 03.01.Genau-einmal-Verarbeitung, Neustart, Ausfall von London (Tests 2, 3, 4, 6)bis 10.01.KPIs und Kosten, Lieferanten und Lager (Bonus)bis 17.01.Support-System (Test 5)bis 24.01.Gesamttest, Demo-Ablauf, Dokumentation26.01.2027, 23:59AbgabeHinweis zur Nutzung von KI
-Wir nutzen KI-Werkzeuge als Unterstützung, z.B. für Erklärungen, Entwurf und Review. Jede Änderung wird von uns verstanden, getestet und kann von uns erklärt werden.
+Semesterprojekt im Modul **PI5001 Verteilte Systeme**  
+Technische Hochschule Mittelhessen (THM) – WiSe 2026/27
+
+## 1. Projektbeschreibung
+
+Wir simulieren die IT der Firma **eFridge.com** als verteiltes System.
+
+Aufträge kommen in der Zentrale in London an und werden an das weniger ausgelastete Werk (USA oder China) weitergeleitet. Dort werden die Produkte hergestellt.
+
+Die Werke bestellen benötigte Teile bei zwei Lieferanten und senden mehrmals täglich Kennzahlen (KPIs) an die Zentrale in London.
+
+Zusätzlich werden Support-Tickets in Pune (Indien) und Mexiko-Stadt bearbeitet.
+
+Jede Komponente läuft als **eigenständiger Prozess** und gibt über ihre Konsole aus, welche Aktionen gerade ausgeführt werden.
+
+## 2. Systemkomponenten
+
+| Komponente | Anzahl Prozesse | Aufgabe |
+|---|---:|---|
+| **HQ London** | 1 | Nimmt Aufträge an, wählt das Werk anhand der Auslastung aus, empfängt KPIs, pflegt Teilepreise und erstellt Tickets. |
+| **Werk** | 2 (USA, China) | Nimmt Aufträge an, beschafft Teile, simuliert die Produktion und sendet KPIs. |
+| **Lieferant** (optional) | 2 (electroStuff, CoolMechanics) | Nimmt Teilebestellungen asynchron entgegen; der Bestellstatus kann abgefragt werden. |
+| **Support-Center** | 2 (Pune, Mexiko-Stadt) | Bearbeitet Tickets mit jeweils eigener lokaler Datenbank. |
+| **CLI** | 1 oder mehr | Ermöglicht die Eingabe von Aufträgen und Support-Tickets. |
+| **Message Broker** | 1 | Apache ActiveMQ Artemis für die asynchrone Nachrichtenübermittlung. |
+
+## 3. Geplante Technologien
+
+| Bereich | Technologie | Begründung |
+|---|---|---|
+| Programmiersprache | Java 26 | Im Team bekannt; Beispiele aus der Vorlesung basieren auf Java. |
+| Framework | Spring Boot | REST, Datenbankzugriff und JMS mit wenig Konfiguration. |
+| Kommunikation HQ ↔ Werke | JMS (ActiveMQ Artemis, persistente Queues) | Asynchrone Kommunikation; Nachrichten gehen bei einem Ausfall von London nicht verloren. |
+| Kommunikation Werk ↔ Lieferant | REST | Asynchrone Bestellung mit anschließender Statusabfrage. |
+| Datenhaltung | H2 (Dateimodus), eine Datenbank pro Prozess | Daten bleiben über Neustarts hinweg erhalten; keine zusätzliche Installation erforderlich. |
+| Build-System | Maven (Multi-Modul) | Ein Repository mit einem eigenen Modul pro Komponente. |
+
+Die Architektur wird im Verzeichnis `docs/` dokumentiert und während des Projekts kontinuierlich aktualisiert.
+
+## 4. Nicht-funktionale Anforderungen
+
+| Anforderung | Geplanter Ansatz |
+|---|---|
+| Jeder Auftrag wird genau einmal produziert | Outbox in HQ: Aufträge werden gespeichert und bei fehlender Quittung erneut an **dasselbe Werk** gesendet. Duplikaterkennung im Werk anhand der Auftrags-ID. |
+| Exceptions führen nie zum Abbruch | Fehlerbehandlung an allen Ein- und Ausgängen sowie verständliche Log-Ausgaben. |
+| Neustart ohne Datenverlust | Persistenter Zustand jedes Prozesses (H2) und persistente Message Queues. |
+| Netzausfall in London | Werke arbeiten unabhängig weiter. Neue Aufträge warten in HQ und werden nach Wiederherstellung der Verbindung genau einmal versendet. |
+| Gleichzeitige Bearbeitung eines Tickets | Texte werden ausschließlich angehängt und niemals überschrieben. Das Schließen eines Tickets ist eine bedingte und endgültige Änderung. |
+
+## 5. Testfälle für die Demo
+
+| Nr. | Testfall | Status |
+|---:|---|---|
+| 1 | Zwei Aufträge nacheinander: Der zweite Auftrag wird sichtbar an das weniger ausgelastete Werk weitergeleitet. | Offen |
+| 2 | Unterbrechung der Kommunikation zwischen HQ und Werk. | Offen |
+| 3 | Werkprozess während der Produktion beenden und neu starten: Der Auftrag wird genau einmal fertiggestellt. | Offen |
+| 4 | London vom Netzwerk trennen: Das Werk produziert weiter. Ein neuer Auftrag wartet und wird nach Wiederherstellung der Verbindung genau einmal versendet. | Offen |
+| 5 | Zwei Bearbeiter hängen gleichzeitig Text an dasselbe Ticket an. Beide Texte bleiben erhalten; das Schließen ist endgültig. | Offen |
+| 6 | Quittung geht verloren: Derselbe Auftrag wird erneut an dasselbe Werk gesendet und dort genau einmal fertiggestellt. | Offen |
+
+## 6. Voraussetzungen
+
+Für die lokale Ausführung werden folgende Komponenten benötigt:
+
+- **Java 26** (`java -version`)
+- **Maven 3.9+** (`mvn -version`)
+- **Apache ActiveMQ Artemis** (lokaler Broker unter `tcp://localhost:61616`)
+
+## 7. Bauen und Starten
+
+*Wird ergänzt, sobald die ersten Komponenten lauffähig sind.*
+
+## 8. Arbeitsweise und Git-Workflow
+
+- Der Branch `main` enthält ausschließlich lauffähigen Code.
+- Neue Funktionen werden in separaten Branches entwickelt, z. B. `feature/auftragssteuerung`.
+- Änderungen werden über **Pull Requests** in `main` integriert.
+- Vor dem Merge werden Änderungen von einer anderen Person überprüft, damit alle Beteiligten den gesamten Code verstehen und erklären können.
+- Aufgaben und Fehler werden über **GitHub Issues** verwaltet.
+
+## 9. Zeitplan
+
+| Zeitraum | Ziel |
+|---|---|
+| Bis 13.12.2026 | Repository, Architektur, Schnittstellen und Referenzdaten |
+| Bis 20.12.2026 | Auftrag → HQ → Werk → Produktion → Quittung; Auslastungssteuerung (Test 1) |
+| Bis 03.01.2027 | Genau-einmal-Verarbeitung, Neustart und Ausfall von London (Tests 2, 3, 4 und 6) |
+| Bis 10.01.2027 | KPIs und Kosten, Lieferanten und Lager (Bonus) |
+| Bis 17.01.2027 | Support-System (Test 5) |
+| Bis 24.01.2027 | Gesamttest, Demo-Ablauf und Dokumentation |
+| **26.01.2027, 23:59 Uhr** | **Abgabe** |
+
+## 10. Hinweis zur Nutzung von KI
+
+Wir nutzen KI-Werkzeuge als Unterstützung, beispielsweise für Erklärungen, Entwürfe und Code-Reviews.
+
+Jede Änderung wird von uns verstanden und getestet. Alle Beteiligten können die implementierten Funktionen und technischen Entscheidungen erklären.
