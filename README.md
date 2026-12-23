@@ -65,12 +65,170 @@ Die Architektur wird im Verzeichnis `docs/` dokumentiert und während des Projek
 Für die lokale Ausführung werden folgende Komponenten benötigt:
 
 - **Java 26** (`java -version`)
-- **Maven 3.9+** (`mvn -version`)
-- **Apache ActiveMQ Artemis** (lokaler Broker unter `tcp://localhost:61616`)
+- **Maven 3.9+** optional (`mvn -version`); der mitgelieferte Wrapper lädt Maven 3.9.11 automatisch.
+- **Apache ActiveMQ Artemis** (lokaler Broker unter `tcp://localhost:61616`), wahlweise als lokale Installation oder über Docker Compose.
 
 ## 7. Bauen und Starten
 
-*Wird ergänzt, sobald die ersten Komponenten lauffähig sind.*
+Das Grundgerüst verwendet **Java 26**, **Spring Boot 4.2.0** und Maven als Multi-Modul-Build.
+Die Geschäftslogik aus den weiteren Tickets ist noch nicht implementiert.
+
+### Build
+
+Im Repository-Verzeichnis:
+
+```
+mvn clean package
+```
+
+### Lokaler Message Broker
+
+**Unter Windows ohne Docker:**
+
+```
+.\scripts\start-artemis.ps1
+```
+
+Das Skript lädt Artemis 2.57.0 beim ersten Aufruf herunter, prüft die SHA-512-Prüfsumme,
+legt den Broker unter `.tools/broker` an und startet ihn im aktuellen Terminal.
+Java und beim ersten Aufruf Internetzugriff sind erforderlich. Das Terminal offen lassen;
+zum Beenden `Strg+C` drücken. Weitere Aufrufe verwenden dieselbe Installation und dieselben Daten.
+`.tools/broker` enthält den persistenten Broker-Zustand und darf für einen Neustart nicht gelöscht werden.
+
+**Alternativ mit installiertem und laufendem Docker sowie Docker Compose:**
+
+```
+docker compose up -d artemis
+docker compose logs -f artemis
+```
+
+Artemis ist unter `tcp://localhost:61616` erreichbar, die Webkonsole unter
+<http://localhost:8161/console>. Lokale Zugangsdaten: `efridge` / `efridge`.
+Das benannte Volume `artemis-data` erhält die Broker-Daten bei Neustarts.
+Stoppen mit `docker compose down`; kein `-v` verwenden, wenn Daten erhalten bleiben sollen.
+
+Für eine manuelle Installation: Eine [Apache-Artemis-Binärdistribution](https://artemis.apache.org/components/artemis/download/)
+entpacken und mit deren `bin/artemis` einen Broker anlegen (unter Windows `artemis.cmd`):
+
+```
+& C:\tools\apache-artemis\bin\artemis.cmd create .tools\broker --user efridge --password efridge --require-login
+& .\.tools\broker\bin\artemis.cmd run
+```
+
+Den Beispielpfad an die lokale Installation anpassen. Unter Linux/macOS dieselben
+`create`- und `run`-Befehle mit `bin/artemis` ausführen. Die Standardkonfiguration
+verwendet Port 61616, persistente Journale und automatisch angelegte Queues.
+Docker und die manuelle Variante sind Alternativen; nur einen Broker starten.
+
+### Prozesse starten
+
+Nach `mvn clean package` die folgenden Prozesse starten. **Für jeden Prozess ein
+eigenes Terminal öffnen und dort ins Repository-Verzeichnis wechseln.** Die
+Server laufen dauerhaft; im selben Terminal würden weitere Startbefehle erst
+nach dem Beenden des laufenden Prozesses ausgeführt. Laufende Prozesse mit `Strg+C` beenden.
+
+**Alle Komponenten unter Windows in eigenen Fenstern starten:**
+
+Nach dem Build genügt im Repository-Verzeichnis:
+
+```
+.\scripts\start-all.ps1
+```
+
+Das Skript öffnet für Artemis, HQ London, beide Werke, beide Lieferanten, beide
+Support-Center und die CLI jeweils ein eigenes sichtbares PowerShell-Fenster.
+Die Fenstertitel zeigen die jeweilige Komponente. Alle Prozesse laufen unabhängig;
+zum Beenden im jeweiligen Fenster `Strg+C` drücken. Das ursprüngliche Terminal kann
+weiterverwendet werden. Auch nach dem Beenden eines Prozesses bleibt sein Fenster
+offen, damit die Ausgabe sichtbar bleibt (die CLI beendet sich aktuell nach ihrer Startmeldung).
+`common` wird als Bibliothek eingebunden und benötigt kein eigenes Fenster.
+
+Ist der Standardport einer Komponente schon belegt, überspringt das Skript deren Start
+mit einem Hinweis. Fehlende JAR-Dateien werden vor dem Öffnen der Fenster gemeldet;
+in diesem Fall zuerst `mvn clean package` ausführen. Die Standardports stehen unten.
+Die Dienste benötigen nach dem Öffnen ihrer Fenster noch einige Sekunden zum Starten.
+
+**Alternativ jeden Prozess einzeln starten:**
+
+**Terminal 1 – Artemis-Broker (Windows ohne Docker):**
+
+```
+.\scripts\start-artemis.ps1
+```
+
+Falls der Broker bereits läuft, diesen Schritt überspringen.
+
+**Terminal 2 – HQ London:**
+
+```
+java -jar hq/target/hq-0.1.0-SNAPSHOT.jar
+```
+
+**Terminal 3 – Werk USA:**
+
+```
+java -jar factory/target/factory-0.1.0-SNAPSHOT.jar --spring.profiles.active=usa
+```
+
+**Terminal 4 – Werk China:**
+
+```
+java -jar factory/target/factory-0.1.0-SNAPSHOT.jar --spring.profiles.active=china
+```
+
+**Terminal 5 – Lieferant electroStuff:**
+
+```
+java -jar supplier/target/supplier-0.1.0-SNAPSHOT.jar --spring.profiles.active=electrostuff
+```
+
+**Terminal 6 – Lieferant CoolMechanics:**
+
+```
+java -jar supplier/target/supplier-0.1.0-SNAPSHOT.jar --spring.profiles.active=coolmechanics
+```
+
+**Terminal 7 – Support-Center Pune:**
+
+```
+java -jar support-center/target/support-center-0.1.0-SNAPSHOT.jar --spring.profiles.active=pune
+```
+
+**Terminal 8 – Support-Center Mexiko-Stadt:**
+
+```
+java -jar support-center/target/support-center-0.1.0-SNAPSHOT.jar --spring.profiles.active=mexico
+```
+
+**Terminal 9 – CLI:**
+
+```
+java -jar cli/target/cli-0.1.0-SNAPSHOT.jar
+```
+
+| Prozess | Profil | HTTP-Port | Datenbankdatei unter `data/` |
+|---|---|---:|---|
+| HQ London | Standard | 8080 | `efridge-hq-london.mv.db` |
+| Werk USA | `usa` (Standard) | 8081 | `efridge-factory-usa.mv.db` |
+| Werk China | `china` | 8082 | `efridge-factory-china.mv.db` |
+| electroStuff | `electrostuff` (Standard) | 8091 | `efridge-supplier-electrostuff.mv.db` |
+| CoolMechanics | `coolmechanics` | 8092 | `efridge-supplier-coolmechanics.mv.db` |
+| Support Pune | `pune` (Standard) | 8101 | `efridge-support-center-pune.mv.db` |
+| Support Mexiko-Stadt | `mexico` | 8102 | `efridge-support-center-mexico.mv.db` |
+
+Alle HTTP-Prozesse bieten `GET /actuator/health` an, z. B. <http://localhost:8080/actuator/health>.
+Bei HQ und Werk prüft dieser Endpunkt auch die Broker-Verbindung.
+Die CLI gibt derzeit eine Startmeldung aus und beendet sich. `common` ist eine normale
+Bibliothek mit zusätzlichem Diagnose-Einstiegspunkt:
+`java -jar common/target/common-0.1.0-SNAPSHOT.jar`.
+
+Konfigurierbar über Umgebungsvariablen: `PORT`, `INSTANCE_ID`, `DATA_DIR`, `DB_PASSWORD`,
+`ARTEMIS_URL`, `ARTEMIS_USER`, `ARTEMIS_PASSWORD` sowie `HQ_URL` für die CLI.
+Jede zusätzliche Instanz benötigt eine eigene Instanz-ID und einen freien Port.
+`DATA_DIR` ist standardmäßig `./data`; ein absoluter Pfad hält die Daten unabhängig vom Arbeitsverzeichnis.
+Dateibasierte H2-Datenbanken dürfen jeweils nur von einem Prozess geöffnet werden.
+
+Weitere Hinweise zum Aufbau: [docs/architektur.md](docs/architektur.md).
 
 ## 8. Arbeitsweise und Git-Workflow
 

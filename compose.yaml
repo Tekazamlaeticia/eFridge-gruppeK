@@ -1,0 +1,16 @@
+services:
+  artemis:
+    image: apache/artemis:2.57.0
+    environment:
+      ARTEMIS_USER: ${ARTEMIS_USER:-efridge}
+      ARTEMIS_PASSWORD: ${ARTEMIS_PASSWORD:-efridge}
+      ANONYMOUS_LOGIN: "false"
+    ports:
+      - "127.0.0.1:61616:61616"
+      - "127.0.0.1:8161:8161"
+    volumes:
+      - artemis-data:/var/lib/artemis-instance
+    restart: unless-stopped
+
+volumes:
+  artemis-data:
