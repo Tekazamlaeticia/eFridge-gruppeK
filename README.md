@@ -230,6 +230,23 @@ Dateibasierte H2-Datenbanken dürfen jeweils nur von einem Prozess geöffnet wer
 
 Weitere Hinweise zum Aufbau: [docs/architektur.md](docs/architektur.md).
 
+### Datenbank öffnen
+
+Im terminal:
+````
+java -cp "$HOME\.m2\repository\com\h2database\h2\2.5.252\h2-2.5.252.jar" org.h2.tools.Console
+````
+
+Die H2-Konsole wird im Browser automatisch geöffnet
+
+Field| Value
+-- | --
+Driver Class | org.h2.Driver
+JDBC URL | jdbc:h2:file:./data/efridge-hq-london;IFEXISTS=TRUE
+User Name | sa
+Password | leave it empty
+
+
 ## 8. Arbeitsweise und Git-Workflow
 
 - Der Branch `main` enthält ausschließlich lauffähigen Code.
