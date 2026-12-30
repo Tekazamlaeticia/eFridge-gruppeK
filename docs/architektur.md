@@ -36,7 +36,7 @@ und der Health-Endpunkt sind bereits vorhanden; fachliche REST-Endpunkte fehlen 
 
 ## Prüfung
 
-`mvnw.cmd clean package` (Windows) bzw. `sh ./mvnw clean package` (Linux/macOS)
+`.\mvnw.cmd clean package` (Windows) bzw. `sh ./mvnw clean package` (Linux/macOS)
 baut alle sechs Module. Smoke-Tests starten die vier HTTP-Anwendungen auf zufälligen
 Ports, prüfen den JDBC-Zugriff und rufen den Health-Endpunkt über HTTP auf.
 Sie verwenden H2 im Speicher und deaktivieren nur den JMS-Healthcheck, damit der
